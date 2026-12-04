@@ -53,7 +53,6 @@ class SearchRequest(BaseModel):
 
 class SearchResponse(BaseModel):
     question: str = Field(description="Question after trimming.")
-    result: str = Field(description="One sentence describing the matching rows.")
     rows: list[DatasetRow] = Field(description="Datasets that matched the question.")
 
 

@@ -1,0 +1,15 @@
+# Non-secret settings shared by all four apps. Each key overrides one value from
+# src/data_explorer_agents/config.yaml. The apps bind 0.0.0.0 inside the container
+# (set in the image), and reach each other by Service name.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: data-explorer-config
+  labels:
+    app.kubernetes.io/part-of: data-explorer-agents
+data:
+  # The AI server calls the database MCP endpoint at <database_url>/mcp/.
+  DATA_EXPLORER_AI_DATABASE_URL: "http://database:8003"
+  # The backend calls the AI server, and the search bar calls the backend.
+  DATA_EXPLORER_AI_BASE_URL: "http://ai:8002"
+  DATA_EXPLORER_BACKEND_BASE_URL: "http://backend:8001"

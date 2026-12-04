@@ -42,7 +42,6 @@ class ExplorerState(TypedDict, total=False):
     question: str
     query: str
     rows: list[dict[str, Any]]
-    result: str
 
 
 @dataclass(frozen=True)
@@ -130,23 +129,23 @@ def _pass_through(result: object) -> dict[str, Any]:
     return payload
 
 
-def _leaf_errors(exc: BaseException) -> list[BaseException]:
-    """Unwrap exception groups, which the MCP client raises around the real error."""
+def _unwrap_errors(exc: BaseException) -> list[BaseException]:
+    """Return the real errors inside nested exception groups, which the MCP client raises."""
     if isinstance(exc, BaseExceptionGroup):
-        return [leaf for inner in exc.exceptions for leaf in _leaf_errors(inner)]
+        return [error for inner in exc.exceptions for error in _unwrap_errors(inner)]
     return [exc]
 
 
 def _describe_failure(exc: BaseException, url: str) -> str:
     """Say what went wrong in the database call, naming the URL when it matters."""
-    leaf = _leaf_errors(exc)[0]
-    if isinstance(leaf, httpx.ConnectError):
+    cause = _unwrap_errors(exc)[0]
+    if isinstance(cause, httpx.ConnectError):
         return f"database unreachable at {url}: connection refused or host not found, is the database app running?"
-    if isinstance(leaf, httpx.TimeoutException):
+    if isinstance(cause, httpx.TimeoutException):
         return f"database timed out at {url}"
-    if isinstance(leaf, httpx.HTTPStatusError):
-        return f"database at {url} returned HTTP {leaf.response.status_code}"
-    return f"database call failed ({type(leaf).__name__}): {leaf}"
+    if isinstance(cause, httpx.HTTPStatusError):
+        return f"database at {url} returned HTTP {cause.response.status_code}"
+    return f"database call failed ({type(cause).__name__}): {cause}"
 
 
 async def run_query(
@@ -179,38 +178,16 @@ async def run_query(
     return {"rows": _rows(payload.get("rows"))}
 
 
-def analyze_data(state: ExplorerState) -> dict[str, str]:
-    """Stub for the model that writes an answer from the returned rows."""
-    question = state["question"]
-    rows = state.get("rows", [])
-    if not rows:
-        return {"result": f"No datasets matched {question!r}."}
-    noun = "dataset" if len(rows) == 1 else "datasets"
-    details = "; ".join(
-        f"{row['name']} ({row['row_count']} rows): {row['description']}" for row in rows
-    )
-    return {"result": f"Found {len(rows)} {noun} for {question!r}. {details}"}
-
-
-def get_result(state: ExplorerState) -> dict[str, str]:
-    """Return the analysis."""
-    return {"result": state["result"]}
-
-
 def build_explorer_graph() -> CompiledStateGraph:
-    """Compile the read, query, run, analyze, and result graph."""
+    """Compile the read, query, and run graph. The rows are the output."""
     graph = StateGraph(ExplorerState, context_schema=ExplorerContext)
     graph.add_node("read_question", read_question)
     graph.add_node("question_to_query", question_to_query)
     graph.add_node("run_query", run_query)
-    graph.add_node("analyze_data", analyze_data)
-    graph.add_node("get_result", get_result)
     graph.add_edge(START, "read_question")
     graph.add_edge("read_question", "question_to_query")
     graph.add_edge("question_to_query", "run_query")
-    graph.add_edge("run_query", "analyze_data")
-    graph.add_edge("analyze_data", "get_result")
-    graph.add_edge("get_result", END)
+    graph.add_edge("run_query", END)
     return graph.compile(name="data_explorer")
 
 
