@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: data-explorer
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - database.yaml
+  - ai.yaml
+  - backend.yaml
+  - ui.yaml
+# Point every Deployment at the image you built and pushed. Add `newName:` with
+# the registry path, for example registry.example.com/team/data-explorer-agents.
+images:
+  - name: data-explorer-agents
+    newTag: 0.1.0

@@ -18,9 +18,9 @@ form.addEventListener("submit", async (event) => {
       return;
     }
     const rows = (body.rows || [])
-      .map((row) => `• ${row.name} (${row.row_count} rows)`)
+      .map((row) => `• ${row.name} (${row.row_count} rows): ${row.description}`)
       .join("\n");
-    output.textContent = rows ? `${body.result}\n\n${rows}` : body.result;
+    output.textContent = rows || `No datasets matched "${body.question}".`;
   } catch (error) {
     output.textContent = error instanceof Error ? error.message : String(error);
   }

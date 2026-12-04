@@ -1,8 +1,9 @@
 """AI server.
 
 Accepts a question from the backend and runs the data explorer graph.
-The graph reads the question, writes a query, calls the database MCP tool,
-and returns a result string.
+The graph reads the question, writes a query, and calls the database MCP tool.
+It returns the rows and does not analyze them. Analysis is left to the caller,
+for example an MCP client connected straight to the database MCP server.
 Interactive API docs are at ``/docs``. The OpenAPI schema is at ``/openapi.json``.
 Run from the repo root:
 
@@ -49,7 +50,6 @@ class AskRequest(BaseModel):
 
 class AskResponse(BaseModel):
     question: str = Field(description="Question after trimming.")
-    result: str = Field(description="One sentence describing the matching rows.")
     rows: list[DatasetRow] = Field(description="Datasets returned by the database query tool.")
 
 
@@ -66,7 +66,7 @@ app = FastAPI(
     version="0.1.0",
     description=(
         "Runs the data explorer graph for one question. "
-        "POST /ask runs the explorer graph and returns its result sentence and rows."
+        "POST /ask runs the explorer graph and returns the rows from the database query tool."
     ),
 )
 
@@ -89,7 +89,7 @@ def health() -> HealthResponse:
     },
 )
 async def ask(body: AskRequest) -> AskResponse:
-    """Run ``explorer_graph`` and return its result sentence and rows."""
+    """Run ``explorer_graph`` and return the rows."""
     try:
         output = await explorer_graph.ainvoke(
             {"question": body.question},
@@ -104,11 +104,8 @@ async def ask(body: AskRequest) -> AskResponse:
         rows = [DatasetRow.model_validate(row) for row in raw_rows]
     except ValidationError as exc:
         raise HTTPException(status_code=502, detail="database returned invalid rows") from exc
-    result = output.get("result")
-    if not isinstance(result, str):
-        raise HTTPException(status_code=502, detail="explorer graph returned no result")
-    logger.info("result question=%r", body.question)
-    return AskResponse(question=body.question, result=result, rows=rows)
+    logger.info("rows question=%r count=%s", body.question, len(rows))
+    return AskResponse(question=body.question, rows=rows)
 
 
 def main() -> None:

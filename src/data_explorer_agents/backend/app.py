@@ -1,6 +1,6 @@
 """Backend.
 
-Receives a question from the search bar and returns the AI server's result.
+Receives a question from the search bar and returns the AI server's rows.
 Interactive API docs are at ``/docs``. The OpenAPI schema is at ``/openapi.json``.
 Run from the repo root:
 
@@ -48,7 +48,6 @@ class SearchRequest(BaseModel):
 
 class SearchResponse(BaseModel):
     question: str = Field(description="Question after trimming.")
-    result: str = Field(description="One sentence describing the matching rows.")
     rows: list[DatasetRow] = Field(description="Datasets that matched the question.")
 
 
@@ -79,7 +78,7 @@ app = FastAPI(
     version="0.1.0",
     description=(
         "Receives a question from the search bar. "
-        "POST /search forwards the question to the AI server and returns its result."
+        "POST /search forwards the question to the AI server and returns its rows."
     ),
 )
 

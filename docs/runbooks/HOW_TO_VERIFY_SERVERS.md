@@ -1,6 +1,6 @@
 # How to verify the servers
 
-You confirm the four apps with the checks below. Start the apps, and then check each health route. After the health checks, send one question through the search bar. The finished response names the matching datasets.
+You confirm the four apps with the checks below. Start the apps, and then check each health route. After the health checks, send one question through the search bar. The finished response lists the matching datasets.
 
 The ports and the job of each app are in [How the app servers work](HOW_THE_APP_SERVERS_WORK.md).
 
@@ -38,7 +38,7 @@ curl -sS -X POST http://127.0.0.1:8000/search \
   -d '{"question":"Which datasets contain galaxies?"}'
 ```
 
-The result names SDSS galaxies. The `rows` list contains that dataset.
+The `rows` list contains SDSS galaxies and nothing else.
 
 ## Check a question with no matching rows
 
@@ -50,7 +50,7 @@ curl -sS -X POST http://127.0.0.1:8000/search \
   -d '{"question":"Where are the volcanoes?"}'
 ```
 
-The result says that no datasets matched. The `rows` list is empty. The question still reached the database, because the search bar returns this result only after the other apps respond.
+The `rows` list is empty. The question still reached the database, because the search bar returns this response only after the other apps respond.
 
 ## Check a blank question
 
@@ -66,4 +66,4 @@ The status code is 422, because a blank question is rejected before any other ap
 
 ## Check the search page
 
-Open `http://127.0.0.1:8000` in a browser. Type `Which datasets contain galaxies?` into the search box and click Search. The page shows the SDSS galaxies result and its row count.
+Open `http://127.0.0.1:8000` in a browser. Type `Which datasets contain galaxies?` into the search box and click Search. The page lists SDSS galaxies with its row count and description.

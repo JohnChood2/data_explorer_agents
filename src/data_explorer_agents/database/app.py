@@ -1,7 +1,9 @@
 """In-memory dataset service.
 
-The catalog is available as ``POST /query`` and as an MCP tool named ``query``
-at ``/mcp``. Both return the same rows.
+The catalog is available as ``POST /query`` and through an MCP server at ``/mcp``.
+The MCP server has a ``query`` tool, which returns the same rows as ``POST /query``,
+a ``list_datasets`` tool, and a ``catalog://datasets`` resource. Over stdio, run
+``data_explorer_agents.database.mcp_stdio`` instead.
 Interactive API docs for the HTTP routes are at ``/docs``.
 The OpenAPI schema is at ``/openapi.json``.
 Run from the repo root:
@@ -11,6 +13,7 @@ Run from the repo root:
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 from collections.abc import AsyncIterator
@@ -21,7 +24,12 @@ from fastapi import FastAPI
 from mcp.server.fastmcp import FastMCP
 from pydantic import BaseModel, Field, field_validator
 
-from data_explorer_agents.prompts import DATABASE_MCP_INSTRUCTIONS, QUERY_TOOL_DESCRIPTION
+from data_explorer_agents.prompts import (
+    CATALOG_RESOURCE_DESCRIPTION,
+    DATABASE_MCP_INSTRUCTIONS,
+    LIST_DATASETS_TOOL_DESCRIPTION,
+    QUERY_TOOL_DESCRIPTION,
+)
 from data_explorer_agents.utils.config import config
 
 logger = logging.getLogger(__name__)
@@ -165,6 +173,21 @@ def query_datasets(question: str) -> QueryResponse:
     return execute_query(question)
 
 
+@mcp.tool(name="list_datasets", description=LIST_DATASETS_TOOL_DESCRIPTION)
+def list_datasets() -> list[DatasetRow]:
+    return list(DATASETS)
+
+
+@mcp.resource(
+    "catalog://datasets",
+    name="dataset-catalog",
+    description=CATALOG_RESOURCE_DESCRIPTION,
+    mime_type="application/json",
+)
+def dataset_catalog() -> str:
+    return json.dumps([row.model_dump() for row in DATASETS])
+
+
 mcp_app = mcp.streamable_http_app()
 
 
@@ -180,8 +203,9 @@ app = FastAPI(
     description=(
         "In-memory catalog of three datasets. "
         "POST /query returns the rows whose name or description matches the question. "
-        "The MCP server at /mcp exposes the same match as a tool named query. "
-        "That tool is not part of this OpenAPI schema."
+        "The MCP server at /mcp exposes the same match as a tool named query, "
+        "plus a list_datasets tool and a catalog://datasets resource. "
+        "The MCP server is not part of this OpenAPI schema."
     ),
     lifespan=lifespan,
 )
